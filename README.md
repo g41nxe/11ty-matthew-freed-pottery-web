@@ -76,8 +76,9 @@ Werden auf Netlify gesetzt, nie ins Repo geschrieben.
 
 ## Stand
 
-Letztes Release: `v2.4.0` (25.09.2026).
+Letztes Release: `v2.5.0` (28.11.2026).
 
 - **Tina-Migration:** live seit `v2.1.0`, siehe [Checkliste](docs/superpowers/plans/2026-09-17-tina-umstellung-checkliste.md).
 - **Ohne Google beim Seitenaufruf** (Ticket 0005): live seit `v2.3.0`.
 - **Messung von Klicks und Verkäufen:** live seit `v2.4.0` (ADR 0004). Die Messung kommt ohne Cookies und ohne Banner aus: Jeder Shop-Link bekommt UTM-Parameter mit seiner Platzierung, dazu zählt Umami Cloud sechs Ereignisse (`firing-shown`, `firing-seen`, `shop-click`, `directions`, `glaze-slider`, `contact-sent`). Die erste Auswertung steht ab dem 25.10.2026 an, siehe [Plan](docs/superpowers/plans/2026-09-17-klicks-und-verkaeufe.md).
+- **Eigene Seite je Glasur:** live seit `v2.5.0` (ADR 0006). Jede der sechzehn Glasuren hat eine Seite unter `/collections/<name>/`. Ihre Stücke kommen beim Build aus dem Shop, zugeordnet über das Shopify-Tag: alle verfügbaren, ausverkaufte nur zum Auffüllen auf vier. Die Reihe endet mit der Marktkachel und dem nächsten Markt. Im CMS liegen Glasuren und die Texte ihrer Seiten unter „Collections · Glazes“. Vor einem Release zeigt `npm run shop:check`, ob jede Glasur ihr Tag im Shop findet.
