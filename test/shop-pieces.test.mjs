@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
 
 const require = createRequire(import.meta.url);
 const shopPieces = require("../src/views/_data/shopPieces.js");
@@ -124,4 +126,29 @@ test("ohne Shop und ohne Cache bricht der Build auf Netlify ab", () => {
     } finally {
         console.warn = warn;
     }
+});
+
+// Shopify rechnet die Preise in die Währung des Marktes um, in dem es den
+// Anfragenden vermutet. Netlify baut in den USA: Auf der Vorschau stand die
+// Meal Bowl mit $25.05, im Shop kostet sie $35. Die Anfrage legt deshalb
+// Kanada fest, und kommt trotzdem eine umgerechnete Antwort, zeigt die Seite
+// keinen Preis statt eines falschen.
+test("die Anfrage an den Shop legt Kanada als Markt fest", () => {
+    const quelle = fs.readFileSync(path.join("src", "views", "_data", "shopPieces.js"), "utf8");
+    assert.ok(quelle.includes("&country=${MARKT.land}"), "die Adresse nennt den Markt nicht mehr");
+    assert.ok(quelle.includes("Cookie: `localization=${MARKT.land}; cart_currency=${MARKT.waehrung}`"), "die Anfrage schickt das Länder-Cookie des Shops nicht mehr");
+    assert.ok(quelle.includes('const MARKT = { land: "CA", waehrung: "CAD" };'), "der Markt ist nicht mehr Kanada");
+});
+
+test("umgerechnete Preise werden erkannt und nicht gezeigt", () => {
+    const mitPreis = (betrag, i) => produkt({ handle: "stueck-" + i, variants: [{ price: betrag, available: true }] });
+    const kanadisch = ["65.00", "24.00", "35.00", "35.00", "48.00", "38.00"].map(mitPreis);
+    const amerikanisch = ["46.52", "17.18", "25.05", "25.05", "34.35", "27.20"].map(mitPreis);
+    assert.equal(shopPieces.umgerechnet(kanadisch), false, "ganze Dollarbeträge gelten als umgerechnet");
+    assert.equal(shopPieces.umgerechnet(amerikanisch), true, "Beträge mit Cents gelten nicht als umgerechnet");
+    // Ein einzelner krummer Preis ist kein Beleg, und eine fast leere Antwort auch nicht.
+    assert.equal(shopPieces.umgerechnet([...kanadisch, mitPreis("12.50", 9)]), false);
+    assert.equal(shopPieces.umgerechnet(amerikanisch.slice(0, 2)), false);
+    assert.deepEqual(gruppiere(kanadisch).jericho.map((s) => s.price), ["$65", "$24", "$35", "$35", "$48", "$38"]);
+    assert.deepEqual(gruppiere(amerikanisch).jericho.map((s) => s.price), ["", "", "", "", "", ""], "umgerechnete Preise stehen auf der Seite");
 });

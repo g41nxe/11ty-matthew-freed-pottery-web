@@ -77,13 +77,26 @@ const eigeneBeschreibung = (beschreibung, titel) => {
     return b && !(b.startsWith(t) || t.startsWith(b)) ? String(beschreibung).trim() : "";
 };
 
+// Shopify answers in the currency of the market it places the caller in. A
+// build in Germany gets the shop's own Canadian dollars; Netlify builds in the
+// United States and got US dollars -- $25.05 on the Jericho page where the
+// shop says $35 (found on the preview of 2026-11-28, a day before it would
+// have gone live). The localization cookie is what the shop's own country
+// selector sets; it and the country parameter pin the answer to Canada
+// wherever the build runs. The parameter also gives the request a new cache
+// key, so an answer in US dollars cached under the old address is not reused.
+const MARKT = { land: "CA", waehrung: "CAD" };
+
 async function produkte() {
     const alle = [];
     for (let seite = 1; seite <= SEITEN; seite++) {
-        const antwort = await Fetch(`${SHOP}/collections/all/products.json?limit=250&page=${seite}`, {
+        const antwort = await Fetch(`${SHOP}/collections/all/products.json?limit=250&page=${seite}&country=${MARKT.land}`, {
             duration: "1h",
             type: "json",
-            fetchOptions: { signal: AbortSignal.timeout(15000) },
+            fetchOptions: {
+                headers: { Cookie: `localization=${MARKT.land}; cart_currency=${MARKT.waehrung}` },
+                signal: AbortSignal.timeout(15000),
+            },
         });
         const gefunden = (antwort && antwort.products) || [];
         if (!gefunden.length) break;
@@ -92,10 +105,25 @@ async function produkte() {
     return alle;
 }
 
+// The second line of defence, in case the shop converts all the same. Every
+// one of the two hundred Canadian prices in this shop is a whole dollar
+// amount; an answer in which most prices carry cents has been converted. Then
+// the tiles show no price at all -- a missing price sends the visitor to the
+// shop, a wrong one tells them something false.
+function umgerechnet(alle) {
+    const preise = alle
+        .flatMap((produkt) => (produkt.variants || []).map((variante) => Number(variante.price)))
+        .filter(Number.isFinite);
+    if (preise.length < 5) return false;
+    const mitCents = preise.filter((betrag) => Math.round(betrag * 100) % 100 !== 0).length;
+    return mitCents / preise.length > 0.5;
+}
+
 // Separated from the request so it can be tested without a shop: everything
 // below works on a list of products, wherever it came from.
 function gruppiere(alle) {
     const nachTag = {};
+    const ohnePreise = umgerechnet(alle);
     for (const produkt of alle) {
         const bild = (produkt.images || [])[0];
         const variante = (produkt.variants || [])[0] || {};
@@ -103,7 +131,7 @@ function gruppiere(alle) {
             title: produkt.title,
             handle: produkt.handle,
             url: `${SHOP}/products/${produkt.handle}`,
-            price: preis(variante.price),
+            price: ohnePreise ? "" : preis(variante.price),
             image: bild ? bild.src : null,
             alt: eigeneBeschreibung(bild && bild.alt, produkt.title),
             available: (produkt.variants || []).some((v) => v.available),
@@ -141,7 +169,11 @@ function beiAusfall(fehler, umgebung) {
 
 module.exports = async function () {
     try {
-        return gruppiere(await produkte());
+        const alle = await produkte();
+        if (umgerechnet(alle)) {
+            console.warn("[shopPieces] Der Shop hat umgerechnete Preise geliefert (nicht in kanadischen Dollar); die Glasurseiten zeigen keine Preise.");
+        }
+        return gruppiere(alle);
     } catch (fehler) {
         return beiAusfall(fehler, process.env);
     }
@@ -151,4 +183,5 @@ module.exports.beiAusfall = beiAusfall;
 module.exports.preis = preis;
 module.exports.ohneGlasur = ohneGlasur;
 module.exports.gruppiere = gruppiere;
+module.exports.umgerechnet = umgerechnet;
 module.exports.tagSchluessel = tagSchluessel;
