@@ -44,8 +44,14 @@ jobs:
 
       # The secret reaches the shell as an environment variable and is never
       # written into the command line or the log.
+      #
+      # !cancelled(): without a status function a step is skipped once an
+      # earlier one has failed, and "erzwingen" would do nothing exactly when
+      # it is needed first -- while the live site has no /shop-stand.json yet
+      # and the comparison ends red. A red run without the tick still builds
+      # nothing: the script reports changed=false whenever it cannot compare.
       - name: Neubau bei Netlify auslösen
-        if: steps.abgleich.outputs.changed == 'true' || inputs.erzwingen
+        if: ${{ !cancelled() && (steps.abgleich.outputs.changed == 'true' || inputs.erzwingen) }}
         env:
           NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
         run: |

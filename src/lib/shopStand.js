@@ -20,7 +20,7 @@ const VERSION = 1;
 // current-firing.njk renders the first four items of a set and no more.
 const KACHELN_JE_SET = 4;
 
-// Same rule as _data/soldOut.js: the handle is what follows /products/.
+// The handle is what follows /products/, whatever stands before or after it.
 const handleAus = (url) => (String(url == null ? "" : url).match(/\/products\/([^/?#]+)/) || [])[1] || "";
 
 // Plain comparison, not localeCompare: Netlify and GitHub's runner must put
@@ -35,9 +35,11 @@ function setLinks(sets) {
     );
 }
 
-// The same answer _data/soldOut.js gives -- shop link -> true for a sold-out
-// piece -- worked out from the product list instead of one request per piece.
-// A link whose product the list does not hold gets no label, as in the build.
+// Which of these shop links lead to a sold-out piece, worked out from the
+// shop's product list: shop link -> true. The build takes the labels of the
+// home page from here (_data/soldOut.js) and so does the nightly comparison,
+// so both always come to the same answer for the same list. A link whose
+// product the list does not hold gets no label.
 function ausverkauftLautShop(urls, produkte) {
     const verfuegbar = new Map(
         (produkte || []).map((produkt) => [produkt.handle, (produkt.variants || []).some((v) => v.available)])

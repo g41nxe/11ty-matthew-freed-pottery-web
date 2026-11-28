@@ -5,7 +5,7 @@
 > Abweichungen vom Text unten:
 >
 > - Der Lauf baut nicht täglich, sondern nur bei einer Änderung; der Deploy heißt „Täglicher Abgleich mit dem Shop“.
-> - Der Vergleich benutzt nicht die Einzelabfragen aus `soldOut.js`, sondern die Produktliste des Shops (`/collections/all/products.json`), die der Build für die Glasurseiten ohnehin liest: eine Quelle, zwei Anfragen statt einer je Kachel. Gemeinsam mit dem Build ist die Berechnung des Stands (`src/lib/shopStand.js`).
+> - Die Einzelabfragen in `soldOut.js` gibt es nicht mehr. Build und Vergleich lesen das Label aus der Produktliste des Shops (`/collections/all/products.json`), die der Build für die Glasurseiten ohnehin holt, und mit derselben Funktion (`ausverkauftLautShop` in `src/lib/shopStand.js`). Der Shop drosselt viele gleichzeitige Anfragen; mit zwei Quellen hätte ein gedrosselter Build ein ausverkauftes Stück als verfügbar veröffentlicht und der Vergleich jede Nacht neu gebaut. Der Abschnitt „Bestehende Nahtstelle“ unten beschreibt noch die alte Form.
 > - User Story 10 (erfahren, wenn der Lauf mehrere Tage scheitert) ist einfacher gelöst: Kommt kein Vergleich zustande, endet der Lauf rot, und GitHub meldet das schon beim ersten Mal. Drei Versuche je Anfrage fangen einen einzelnen Aussetzer ab.
 > - Preise in fremder Währung: Shopify rechnet für Anfragen aus den USA um (Netlify und GitHubs Runner stehen dort). Das Skript fragt deshalb mit derselben Funktion wie der Build (Markt Kanada) und löst nichts aus, wenn trotzdem umgerechnete Preise kommen oder die Website keine Preise zeigt.
 > - Noch offen: Einmal von Hand auslösen und den Deploy mit seinem Titel in Netlify prüfen (siehe Test-Entscheidungen); dazu müssen Build-Hook und Secret angelegt sein.

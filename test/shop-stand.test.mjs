@@ -127,9 +127,9 @@ test("the template's rule of four is the one the fingerprint uses", () => {
     assert.ok(vorlage.includes("shopSets.visible"), "current-firing.njk no longer renders the visible sets only");
 });
 
-// The build fills the label from one request per piece (soldOut.js), the
-// nightly run from the product list. Both must come to the same map.
-test("sold out according to the product list has the shape soldOut.js delivers", () => {
+// Build (soldOut.js) and nightly run both take the labels of the home page
+// from this function; test/sold-out.test.mjs checks that they agree.
+test("sold out according to the product list: shop link -> true, nothing for the rest", () => {
     const urls = [link("teapot"), link("plate"), link("gone"), "https://shop.matthewfreed.net/collections/all/Tofino"];
     assert.deepEqual(shopStand.ausverkauftLautShop(urls, shop()), { [link("plate")]: true });
 });
@@ -236,6 +236,27 @@ test("a stand without a single price is recognised, an empty one is not", () => 
 test("a build started through a build hook asks the shop anew", () => {
     assert.equal(shopPieces.cacheDauer({}), "1h");
     assert.equal(shopPieces.cacheDauer({ INCOMING_HOOK_TITLE: "Täglicher Abgleich" }), "1m");
+});
+
+// "Neubau auch ohne Änderung auslösen" is there to test the build hook, and
+// the first time it is needed is before the live site has /shop-stand.json:
+// the comparison fails then, and a step after a failed step is skipped unless
+// its condition says otherwise. A red run without the tick must not build.
+test("forcing a rebuild works after a failed comparison, a plain red run builds nothing", () => {
+    const yaml = require("js-yaml");
+    const workflow = yaml.load(fs.readFileSync(path.join(".github", "workflows", "shop-abgleich.yml"), "utf8"));
+    const schritte = workflow.jobs.abgleich.steps;
+    const vergleich = schritte.find((schritt) => schritt.id === "abgleich");
+    const hook = schritte.find((schritt) => (schritt.run || "").includes("NETLIFY_BUILD_HOOK"));
+    assert.equal(vergleich.run, "node scripts/shop-changed.mjs");
+    assert.equal(
+        hook.if,
+        "${{ !cancelled() && (steps.abgleich.outputs.changed == 'true' || inputs.erzwingen) }}"
+    );
+    // Without a comparison the script itself reports changed=false, so only
+    // the tick is left to start a build.
+    const skript = fs.readFileSync(path.join("scripts", "shop-changed.mjs"), "utf8");
+    assert.match(skript, /function ohneVergleich\(grund\) \{[\s\S]*?melde\(false,[\s\S]*?process\.exit\(2\);/);
 });
 
 // The workflow runs the script right after the checkout, without npm install.

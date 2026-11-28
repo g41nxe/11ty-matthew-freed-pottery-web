@@ -101,7 +101,8 @@ if (shopPieces.umgerechnet(produkte)) {
     ohneVergleich("Der Shop hat umgerechnete Preise geliefert, nicht kanadische Dollar. Mit ihnen sähe jeder Preis wie eine Änderung aus.");
 }
 
-// 2. What the pages would show with that answer.
+// 2. What the pages would show with that answer. The labels of the home page
+// come from the same function the build uses (_data/soldOut.js).
 const seiten = glazePages.mitStuecken(glazePages.seiten, shopPieces.gruppiere(produkte));
 const links = shopStand.setLinks(shopSets.visible);
 const jetzt = shopStand.datei(
@@ -135,15 +136,6 @@ console.log(`Shop:     ${produkte.length} Produkte, daraus ${stuecke} Stücke au
 console.log(`          Fingerabdruck ${kurz(jetzt.fingerprint)}`);
 console.log(`Website:  ${quelle}`);
 console.log(`          Fingerabdruck ${kurz(live.fingerprint)}`);
-
-// A tile of the home page whose product the shop's list does not hold counts
-// as available here. If the build disagrees (it asks each product on its
-// own), this would be a difference every night; say so instead of hiding it.
-const bekannt = new Set(produkte.map((produkt) => produkt.handle));
-const fremd = [...new Set(links.map(shopStand.handleAus).filter((handle) => handle && !bekannt.has(handle)))];
-if (fremd.length) {
-    console.log(`Hinweis:  ${fremd.length} Kachel(n) der Startseite stehen nicht in der Produktliste des Shops und gelten als verfügbar: ${fremd.join(", ")}`);
-}
 
 if (jetzt.fingerprint === live.fingerprint) {
     console.log("Ergebnis: unverändert. Die Website zeigt, was der Shop führt; kein Neubau nötig.");
