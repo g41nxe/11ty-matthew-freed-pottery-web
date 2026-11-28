@@ -6,7 +6,7 @@ import path from "node:path";
 import matter from "gray-matter";
 
 const require = createRequire(import.meta.url);
-const shopStand = require("../src/lib/shopStand.js");
+const shopSnapshot = require("../src/lib/shopSnapshot.js");
 const shopPieces = require("../src/views/_data/shopPieces.js");
 const glazePages = require("../src/views/_data/glazePages.js");
 
@@ -46,10 +46,10 @@ const sets = () => [
 // what a page shows -> the stand and its fingerprint.
 const standAus = (produkte, dieSets = sets()) => {
     const mitStuecken = glazePages.mitStuecken(seiten(), shopPieces.gruppiere(produkte));
-    const soldOut = shopStand.ausverkauftLautShop(shopStand.setLinks(dieSets), produkte);
-    return shopStand.stand(mitStuecken, dieSets, soldOut);
+    const soldOut = shopSnapshot.ausverkauftLautShop(shopSnapshot.setLinks(dieSets), produkte);
+    return shopSnapshot.stand(mitStuecken, dieSets, soldOut);
 };
-const abdruck = (produkte, dieSets) => shopStand.fingerabdruck(standAus(produkte, dieSets));
+const abdruck = (produkte, dieSets) => shopSnapshot.fingerabdruck(standAus(produkte, dieSets));
 
 test("the same shop gives the same fingerprint", () => {
     assert.equal(abdruck(shop()), abdruck(shop()));
@@ -121,8 +121,8 @@ test("a sold-out tile on the home page changes the fingerprint even where the gl
 test("the template's rule of four is the one the fingerprint uses", () => {
     const vorlage = fs.readFileSync(path.join("src", "views", "_includes", "partials", "current-firing.njk"), "utf8");
     assert.ok(
-        vorlage.includes(`shop_set.items.slice(0, ${shopStand.KACHELN_JE_SET})`),
-        "current-firing.njk shows a different number of tiles than shopStand.js counts"
+        vorlage.includes(`shop_set.items.slice(0, ${shopSnapshot.KACHELN_JE_SET})`),
+        "current-firing.njk shows a different number of tiles than shopSnapshot.js counts"
     );
     assert.ok(vorlage.includes("shopSets.visible"), "current-firing.njk no longer renders the visible sets only");
 });
@@ -131,22 +131,22 @@ test("the template's rule of four is the one the fingerprint uses", () => {
 // from this function; test/sold-out.test.mjs checks that they agree.
 test("sold out according to the product list: shop link -> true, nothing for the rest", () => {
     const urls = [link("teapot"), link("plate"), link("gone"), "https://shop.matthewfreed.net/collections/all/Tofino"];
-    assert.deepEqual(shopStand.ausverkauftLautShop(urls, shop()), { [link("plate")]: true });
+    assert.deepEqual(shopSnapshot.ausverkauftLautShop(urls, shop()), { [link("plate")]: true });
 });
 
 test("a link with tracking parameters still finds its product", () => {
-    assert.equal(shopStand.handleAus(link("teapot") + "?utm_source=x#top"), "teapot");
-    assert.equal(shopStand.handleAus("https://shop.matthewfreed.net/collections/all/Tofino"), "");
+    assert.equal(shopSnapshot.handleAus(link("teapot") + "?utm_source=x#top"), "teapot");
+    assert.equal(shopSnapshot.handleAus("https://shop.matthewfreed.net/collections/all/Tofino"), "");
 });
 
 test("the published file carries the fingerprint of its own content", () => {
     const stand = standAus(shop());
-    const { fingerprint, ...rest } = shopStand.datei(stand);
-    assert.equal(fingerprint, shopStand.fingerabdruck(stand));
-    assert.equal(shopStand.fingerabdruck(rest), fingerprint, "the file can be checked against itself");
+    const { fingerprint, ...rest } = shopSnapshot.datei(stand);
+    assert.equal(fingerprint, shopSnapshot.fingerabdruck(stand));
+    assert.equal(shopSnapshot.fingerabdruck(rest), fingerprint, "the file can be checked against itself");
     // Survives the trip through JSON, which is how the script reads it.
-    const { fingerprint: gelesen, ...gelesenerRest } = JSON.parse(JSON.stringify(shopStand.datei(stand)));
-    assert.equal(shopStand.fingerabdruck(gelesenerRest), gelesen);
+    const { fingerprint: gelesen, ...gelesenerRest } = JSON.parse(JSON.stringify(shopSnapshot.datei(stand)));
+    assert.equal(shopSnapshot.fingerabdruck(gelesenerRest), gelesen);
 });
 
 test("a glaze without pieces is part of the stand, with an empty list", () => {
@@ -158,7 +158,7 @@ test("the differences are named piece by piece", () => {
         .filter((p) => p.handle !== "vase")
         .map((p) => (p.handle === "mug" ? { ...p, variants: [{ price: "45.00", available: true }] } : p))
         .map((p) => (p.handle === "teapot" ? { ...p, ...ausverkauft() } : p));
-    const zeilen = shopStand.unterschiede(standAus(shop()), standAus(danach));
+    const zeilen = shopSnapshot.unterschiede(standAus(shop()), standAus(danach));
     assert.deepEqual(zeilen, [
         // With the vase gone and the teapot sold only two are available, so
         // sold-out pieces fill the row up to four: the teapot stays, the
@@ -169,22 +169,22 @@ test("the differences are named piece by piece", () => {
         "Jericho: „Piece vase“ steht nicht mehr auf der Seite",
         "Startseite: teapot ist jetzt ausverkauft",
     ]);
-    assert.deepEqual(shopStand.unterschiede(standAus(shop()), standAus(shop())), []);
+    assert.deepEqual(shopSnapshot.unterschiede(standAus(shop()), standAus(shop())), []);
 });
 
 test("a file in another format is reported as such, not compared piece by piece", () => {
-    const zeilen = shopStand.unterschiede({ version: 0, glazes: {} }, standAus(shop()));
+    const zeilen = shopSnapshot.unterschiede({ version: 0, glazes: {} }, standAus(shop()));
     assert.equal(zeilen.length, 1);
     assert.match(zeilen[0], /anderes Format/);
 });
 
 // --- The parts of the build this feature leans on ---------------------------
 
-test("the build publishes the stand at /shop-stand.json, outside the sitemap", () => {
-    const { data, content } = matter(fs.readFileSync(path.join("src", "views", "shop-stand.njk"), "utf8"));
-    assert.equal(data.permalink, "/shop-stand.json");
+test("the build publishes the stand at /shop-snapshot.json, outside the sitemap", () => {
+    const { data, content } = matter(fs.readFileSync(path.join("src", "views", "shop-snapshot.njk"), "utf8"));
+    assert.equal(data.permalink, "/shop-snapshot.json");
     assert.equal(data.eleventyExcludeFromCollections, true);
-    assert.match(content, /glazePages \| shopStand\(shopSets\.visible, soldOut\)/);
+    assert.match(content, /glazePages \| shopSnapshot\(shopSets\.visible, soldOut\)/);
 });
 
 test("the shop is asked page by page until a page comes back empty", async () => {
@@ -216,18 +216,18 @@ test("the nightly script asks as the build does and refuses converted prices", (
     assert.ok(/async function holeJson\(url, headers = \{\}\)[\s\S]*?\n {16}headers,\n/.test(skript), "the script does not pass on the headers it is handed");
     assert.ok(!/user-agent["']|localization=|country=/i.test(skript), "the script sets request details of its own instead of taking them from shopPieces.js");
     assert.ok(skript.includes("if (shopPieces.umgerechnet(produkte))"), "the script compares converted prices");
-    assert.ok(skript.includes("if (shopStand.ohnePreise(live))"), "the script rebuilds for a site whose build got converted prices");
+    assert.ok(skript.includes("if (shopSnapshot.ohnePreise(live))"), "the script rebuilds for a site whose build got converted prices");
 });
 
 test("a stand without a single price is recognised, an empty one is not", () => {
     const stand = standAus(shop());
-    assert.equal(shopStand.ohnePreise(stand), false);
+    assert.equal(shopSnapshot.ohnePreise(stand), false);
     // What a build publishes that got US dollars: the pieces, no prices.
     const umgerechnet = shop().map((p, i) => ({ ...p, variants: [{ price: `${20 + i}.37`, available: p.variants[0].available }] }));
     assert.equal(shopPieces.umgerechnet(umgerechnet), true);
-    assert.equal(shopStand.ohnePreise(standAus(umgerechnet)), true);
-    assert.equal(shopStand.ohnePreise({ version: 1, glazes: { Skaha: [] }, homeSoldOut: {} }), false);
-    assert.equal(shopStand.ohnePreise(JSON.parse(JSON.stringify(shopStand.datei(standAus(umgerechnet))))), true);
+    assert.equal(shopSnapshot.ohnePreise(standAus(umgerechnet)), true);
+    assert.equal(shopSnapshot.ohnePreise({ version: 1, glazes: { Skaha: [] }, homeSoldOut: {} }), false);
+    assert.equal(shopSnapshot.ohnePreise(JSON.parse(JSON.stringify(shopSnapshot.datei(standAus(umgerechnet))))), true);
 });
 
 // A build started by the nightly run must not reuse the shop's answer from a
@@ -239,7 +239,7 @@ test("a build started through a build hook asks the shop anew", () => {
 });
 
 // "Neubau auch ohne Änderung auslösen" is there to test the build hook, and
-// the first time it is needed is before the live site has /shop-stand.json:
+// the first time it is needed is before the live site has /shop-snapshot.json:
 // the comparison fails then, and a step after a failed step is skipped unless
 // its condition says otherwise. A red run without the tick must not build.
 test("forcing a rebuild works after a failed comparison, a plain red run builds nothing", () => {
@@ -268,7 +268,7 @@ test("the nightly script needs nothing from node_modules", () => {
             assert.match(zeile, /["'](node:|\.\.?\/)/, `${datei} loads a package at the top: ${zeile.trim()}`);
         }
     };
-    for (const datei of ["scripts/shop-changed.mjs", "src/lib/shopStand.js", "src/views/_data/shopPieces.js", "src/views/_data/glazePages.js", "src/views/_data/shopSets.js"]) {
+    for (const datei of ["scripts/shop-changed.mjs", "src/lib/shopSnapshot.js", "src/views/_data/shopPieces.js", "src/views/_data/glazePages.js", "src/views/_data/shopSets.js"]) {
         ohneAbhaengigkeit(datei);
     }
 });

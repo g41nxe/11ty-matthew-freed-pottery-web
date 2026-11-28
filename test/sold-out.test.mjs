@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const soldOut = require("../src/views/_data/soldOut.js");
 const { check } = soldOut;
 const shopSets = require("../src/views/_data/shopSets.js");
-const shopStand = require("../src/lib/shopStand.js");
+const shopSnapshot = require("../src/lib/shopSnapshot.js");
 
 // A stand-in for the shop's product list: handle -> available, or a shop
 // that does not answer.
@@ -88,7 +88,7 @@ test("the shop is asked once for the whole list, not once per item", async () =>
 // every set, the script only for the tiles a visitor sees.
 test("build and nightly script come to the same labels for the same product list", async () => {
     const alleLinks = shopSets.all.flatMap((set) => (set.items || []).map((item) => item.cta && item.cta.url).filter(Boolean));
-    const handles = [...new Set(alleLinks.map(shopStand.handleAus).filter(Boolean))];
+    const handles = [...new Set(alleLinks.map(shopSnapshot.handleAus).filter(Boolean))];
     assert.ok(handles.length >= 8, "the shop sets hold too few pieces for this test to say anything");
     // Every third piece sold out, every fifth missing from the shop's list.
     const produkte = handles
@@ -97,20 +97,20 @@ test("build and nightly script come to the same labels for the same product list
 
     // The build: soldOut.js with its own selection of links, then the stand.
     const imBuild = await check([...new Set(alleLinks)], async () => produkte);
-    const standBuild = shopStand.stand([], shopSets.visible, imBuild);
+    const standBuild = shopSnapshot.stand([], shopSets.visible, imBuild);
 
     // The script, as scripts/shop-changed.mjs does it.
-    const imSkript = shopStand.ausverkauftLautShop(shopStand.setLinks(shopSets.visible), produkte);
-    const standSkript = shopStand.stand([], shopSets.visible, imSkript);
+    const imSkript = shopSnapshot.ausverkauftLautShop(shopSnapshot.setLinks(shopSets.visible), produkte);
+    const standSkript = shopSnapshot.stand([], shopSets.visible, imSkript);
 
     assert.deepEqual(standBuild.homeSoldOut, standSkript.homeSoldOut);
-    assert.equal(shopStand.fingerabdruck(standBuild), shopStand.fingerabdruck(standSkript));
+    assert.equal(shopSnapshot.fingerabdruck(standBuild), shopSnapshot.fingerabdruck(standSkript));
     assert.ok(Object.values(standBuild.homeSoldOut).includes(true), "no tile is sold out, the comparison shows nothing");
     assert.ok(Object.values(standBuild.homeSoldOut).includes(false), "every tile is sold out, the comparison shows nothing");
 });
 
 test("the data file asks for the items of every set through the same check", async () => {
     const quelle = fs.readFileSync(path.join("src", "views", "_data", "soldOut.js"), "utf8");
-    assert.ok(quelle.includes('require("../../lib/shopStand.js")'), "soldOut.js works out the label with a function of its own");
+    assert.ok(quelle.includes('require("../../lib/shopSnapshot.js")'), "soldOut.js works out the label with a function of its own");
     assert.equal(typeof soldOut, "function");
 });

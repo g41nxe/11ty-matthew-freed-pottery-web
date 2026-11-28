@@ -47,7 +47,7 @@ jobs:
       #
       # !cancelled(): without a status function a step is skipped once an
       # earlier one has failed, and "erzwingen" would do nothing exactly when
-      # it is needed first -- while the live site has no /shop-stand.json yet
+      # it is needed first -- while the live site has no /shop-snapshot.json yet
       # and the comparison ends red. A red run without the tick still builds
       # nothing: the script reports changed=false whenever it cannot compare.
       - name: Neubau bei Netlify auslösen

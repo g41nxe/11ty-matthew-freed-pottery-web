@@ -2,14 +2,14 @@
 // prices and "Sold out" as they were at build time, and it is built only when
 // someone pushes or Matthew saves in the CMS. This script asks the shop the
 // way the build does, works out what the pages would show now, and compares
-// that with /shop-stand.json on the live site. It triggers nothing itself:
+// that with /shop-snapshot.json on the live site. It triggers nothing itself:
 // the workflow .github/workflows/shop-abgleich.yml reads the result and calls
 // the Netlify build hook only when something changed.
 //
 //   node scripts/shop-changed.mjs                  compares with the live site
 //   node scripts/shop-changed.mjs --site <url>     compares with another host
 //   node scripts/shop-changed.mjs --file <path>    compares with a local build
-//                                                  (dist/shop-stand.json)
+//                                                  (dist/shop-snapshot.json)
 //
 // Exit code 0: the comparison worked; the last line says "geändert" or
 // "unverändert", and on GitHub the step output `changed` is "true" or "false".
@@ -29,7 +29,7 @@ const require = createRequire(import.meta.url);
 const shopPieces = require("../src/views/_data/shopPieces.js");
 const glazePages = require("../src/views/_data/glazePages.js");
 const shopSets = require("../src/views/_data/shopSets.js");
-const shopStand = require("../src/lib/shopStand.js");
+const shopSnapshot = require("../src/lib/shopSnapshot.js");
 
 const args = process.argv.slice(2);
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -104,13 +104,13 @@ if (shopPieces.umgerechnet(produkte)) {
 // 2. What the pages would show with that answer. The labels of the home page
 // come from the same function the build uses (_data/soldOut.js).
 const seiten = glazePages.mitStuecken(glazePages.seiten, shopPieces.gruppiere(produkte));
-const links = shopStand.setLinks(shopSets.visible);
-const jetzt = shopStand.datei(
-    shopStand.stand(seiten, shopSets.visible, shopStand.ausverkauftLautShop(links, produkte))
+const links = shopSnapshot.setLinks(shopSets.visible);
+const jetzt = shopSnapshot.datei(
+    shopSnapshot.stand(seiten, shopSets.visible, shopSnapshot.ausverkauftLautShop(links, produkte))
 );
 
 // 3. What the live site shows.
-const quelle = FILE || `${SITE}/shop-stand.json`;
+const quelle = FILE || `${SITE}/shop-snapshot.json`;
 let live;
 try {
     live = FILE ? JSON.parse(fs.readFileSync(FILE, "utf8")) : await holeJson(quelle);
@@ -125,7 +125,7 @@ if (!live || typeof live.fingerprint !== "string") ohneVergleich(`${quelle} enth
 // The same trouble on the other side: a build that got converted prices shows
 // none at all (gruppiere in shopPieces.js). A rebuild would get the same
 // answer and change nothing, so it is not worth a build -- but worth a red run.
-if (shopStand.ohnePreise(live)) {
+if (shopSnapshot.ohnePreise(live)) {
     ohneVergleich(`${quelle} führt kein Stück mit Preis: Der Build hat vom Shop umgerechnete Preise bekommen und zeigt deshalb keine. Ein Neubau änderte daran nichts.`);
 }
 
@@ -143,7 +143,7 @@ if (jetzt.fingerprint === live.fingerprint) {
     process.exit(0);
 }
 
-const zeilen = shopStand.unterschiede(live, jetzt);
+const zeilen = shopSnapshot.unterschiede(live, jetzt);
 if (!zeilen.length) zeilen.push("Der Fingerabdruck weicht ab, ohne dass sich ein einzelner Unterschied benennen lässt.");
 console.log(`Geändert (${zeilen.length}):`);
 for (const zeile of zeilen) console.log(`  - ${zeile}`);

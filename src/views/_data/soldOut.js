@@ -1,6 +1,6 @@
 const shopSets = require("./shopSets.js");
 const shopPieces = require("./shopPieces.js");
-const { ausverkauftLautShop } = require("../../lib/shopStand.js");
+const { ausverkauftLautShop } = require("../../lib/shopSnapshot.js");
 
 // Which items in the shop sets are sold out, asked from the shop at build
 // time: the shop sends no CORS header, so the browser cannot ask it itself.

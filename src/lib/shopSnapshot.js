@@ -2,7 +2,7 @@
 // per glaze page the pieces with handle, title, price and availability, and
 // for the home page whether a shop-set tile carries "Sold out".
 //
-// The build publishes this as /shop-stand.json (src/views/shop-stand.njk),
+// The build publishes this as /shop-snapshot.json (src/views/shop-snapshot.njk),
 // and scripts/shop-changed.mjs works out the same thing from the shop once a
 // day and compares. Both go through this one module, so "has anything
 // changed" can never mean two different things. Nothing in here asks the
