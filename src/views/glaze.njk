@@ -62,9 +62,11 @@ eleventyComputed:
                 {% if glaze.text %}<p class="mt-3 text-balance font-display text-lg font-medium leading-7 text-ink md:text-xl">{{ glaze.text | trim | replace(r/\.$/, "") }}.</p>{% endif %}
             </div>
             {# Das erste Bild der Seite und meist ihr größtes: Es lädt sofort,
-               nicht erst beim Scrollen. Ein Link ist es nur, solange es in
-               der Sammlung dahinter etwas zu kaufen gibt (glaze.available). #}
-            {% if glaze.available %}
+               nicht erst beim Scrollen. Ein Link ist es, sobald die Glasur
+               Stücke im Shop hat, auch ausverkaufte: Die Sammlung dahinter
+               zeigt sie, und wer die Glasur mag, sieht dort, was es gab. Nur
+               ohne ein einziges Stück (Skaha) wäre die Sammlung leer. #}
+            {% if glaze.pieces.length %}
             <a href="{{ (global.shop.base + global.shop.collectionsPath + "/" + glaze.slug) | shopLink("glaze-" + glaze.name + "-feature") }}" target="_blank" rel="noopener" class="group relative block aspect-[4/3] overflow-hidden bg-tile md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
                 {% img glaze.feature.url, glaze.feature.alt, "(min-width: 1152px) 528px, (min-width: 768px) 50vw, 100vw", "img-zoom absolute inset-0 h-full w-full object-cover", "eager" %}
             </a>
@@ -79,11 +81,11 @@ eleventyComputed:
                 {% for paragraph in glaze.paragraphs %}
                 <p class="mt-4 text-pretty text-base leading-relaxed text-muted">{{ paragraph }}</p>
                 {% endfor %}
-                {# Ohne verfügbare Stücke führte der Knopf auf eine leere
-                   Sammlung im Shop oder auf eine, in der alles ausverkauft
-                   ist (Dogwood: vier von vier). Hinaus führt dort die
-                   Marktkachel weiter unten. #}
-                {% if glaze.available %}<a href="{{ shopUrl }}" target="_blank" rel="noopener" class="btn-primary mt-6">{{ gallery.page.shop_cta_all | replace("{glaze}", glaze.name) }}</a>{% endif %}
+                {# Der Knopf steht, sobald die Glasur Stücke im Shop hat. Eine
+                   Zeit lang stand er nur bei verfügbaren Stücken; dann fehlte
+                   auf fünf Seiten der Weg zur Glasur im Shop ganz. Ohne ein
+                   einziges Stück führte er auf eine leere Sammlung. #}
+                {% if glaze.pieces.length %}<a href="{{ shopUrl }}" target="_blank" rel="noopener" class="btn-primary mt-6">{{ gallery.page.shop_cta_all | replace("{glaze}", glaze.name) }}</a>{% endif %}
             </div>
         </div>
     </section>
