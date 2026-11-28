@@ -1,0 +1,8 @@
+---
+permalink: /shop-stand.json
+eleventyExcludeFromCollections: true
+---
+{# What this build shows from the shop, for the nightly comparison
+   (scripts/shop-changed.mjs): the same data the glaze pages and the home page
+   render from, through the same module the script uses (src/lib/shopStand.js). #}
+{{ glazePages | shopStand(shopSets.visible, soldOut) | safe }}

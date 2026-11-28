@@ -207,6 +207,14 @@ module.exports = function (eleventyConfig) {
     // Überschrift, die schon Jericho heißt. Der Schnitt sitzt in
     // _data/shopPieces.js, damit Vorlage und Tests dieselbe Regel benutzen.
     eleventyConfig.addNunjucksFilter("withoutGlaze", require("./src/views/_data/shopPieces.js").ohneGlasur);
+    // /shop-stand.json: what this build shows from the shop, so the nightly
+    // comparison can tell whether a rebuild is worth it (src/lib/shopStand.js).
+    // It gets the data the pages are rendered from, not a second look at the
+    // shop: the file must say what is online, even where a request failed.
+    eleventyConfig.addNunjucksFilter("shopStand", (seiten, sets, soldOut) => {
+        const { stand, datei } = require("./src/lib/shopStand.js");
+        return JSON.stringify(datei(stand(seiten, sets, soldOut)));
+    });
     eleventyConfig.addNunjucksFilter("markdownify", (s) => (s ? md.render(s) : ""));
     // Outgoing shop links get their origin tag at build time, so the CMS
     // keeps clean URLs and nobody types parameters by hand. Shopify only

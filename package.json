@@ -7,6 +7,7 @@
     "test": "node --test",
     "tina:roundtrip": "node scripts/tina-roundtrip.mjs",
     "shop:check": "node scripts/shop-check.mjs",
+    "shop:changed": "node scripts/shop-changed.mjs",
     "go-live": "node scripts/go-live.mjs",
     "map:preview": "node scripts/map-preview.mjs",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",

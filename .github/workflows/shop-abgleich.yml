@@ -1,0 +1,63 @@
+# Once a day: has the shop changed since the site was last built? Only then is
+# the site rebuilt, so a quiet day costs no Netlify build minutes.
+#
+# The comparison is scripts/shop-changed.mjs; this file only decides when it
+# runs and calls the Netlify build hook afterwards. The hook's address is the
+# repository secret NETLIFY_BUILD_HOOK (README, "Täglicher Abgleich mit dem
+# Shop"). To pause all of this: Actions -> this workflow -> "Disable workflow".
+name: Täglicher Abgleich mit dem Shop
+
+on:
+  schedule:
+    # 10:17 UTC is 02:17 in Vancouver in winter and 03:17 in summer. Not on the
+    # full hour: that is when GitHub delays scheduled runs the most.
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+    inputs:
+      erzwingen:
+        description: "Neubau auch ohne Änderung auslösen (zum Testen des Build-Hooks, kostet einen Build)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shop-abgleich
+  cancel-in-progress: false
+
+jobs:
+  abgleich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # No npm install: the script needs nothing from node_modules.
+      - name: Shop mit der Website vergleichen
+        id: abgleich
+        run: node scripts/shop-changed.mjs
+
+      # The secret reaches the shell as an environment variable and is never
+      # written into the command line or the log.
+      - name: Neubau bei Netlify auslösen
+        if: steps.abgleich.outputs.changed == 'true' || inputs.erzwingen
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$NETLIFY_BUILD_HOOK" ]; then
+            echo "::notice title=Kein Neubau ausgelöst::Das Secret NETLIFY_BUILD_HOOK fehlt. Anlegen: siehe README, Abschnitt 'Täglicher Abgleich mit dem Shop'."
+            echo "Das Secret NETLIFY_BUILD_HOOK fehlt: kein Neubau ausgelöst." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # trigger_title is what Netlify shows in its list of deploys. No
+          # retry: a call that got through but answered late would otherwise
+          # start a second build.
+          curl --fail --silent --show-error --max-time 30 \
+            --request POST --data '{}' \
+            "${NETLIFY_BUILD_HOOK}?trigger_title=T%C3%A4glicher+Abgleich+mit+dem+Shop"
+          echo "Neubau bei Netlify ausgelöst." >> "$GITHUB_STEP_SUMMARY"
