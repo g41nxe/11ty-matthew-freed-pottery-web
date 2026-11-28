@@ -14,8 +14,6 @@
 // and if the shop is unreachable the last good answer is used instead. Netlify
 // keeps that cache between deploys (plugins/bildcache), so an outage at
 // Shopify costs a stale price, not an empty page.
-const Fetch = require("@11ty/eleventy-fetch");
-
 const SHOP = "https://shop.matthewfreed.net";
 // 200 products today, and the shop sends at most 250 per page.
 const SEITEN = 4;
@@ -87,17 +85,40 @@ const eigeneBeschreibung = (beschreibung, titel) => {
 // key, so an answer in US dollars cached under the old address is not reused.
 const MARKT = { land: "CA", waehrung: "CAD" };
 
-async function produkte() {
+// How long an answer from the shop may be reused. Within the hour a build does
+// not ask again -- except a build started through a build hook: the nightly
+// comparison (scripts/shop-changed.mjs) starts one exactly because the shop
+// has just changed, and an answer cached by a build half an hour earlier
+// would put the old pieces online once more. Netlify sets INCOMING_HOOK_TITLE
+// for such builds only. A minute, not zero: the cache then still serves the
+// second caller within the same build, and eleventy-fetch falls back to the
+// last good answer after a failed request only while the duration is above zero.
+const cacheDauer = (umgebung) => (umgebung.INCOMING_HOOK_TITLE ? "1m" : "1h");
+
+// Loaded only when the build asks: scripts/shop-changed.mjs uses this module
+// with a plain fetch and runs on GitHub without the site's dependencies.
+function ausDemCache(url, headers) {
+    const Fetch = require("@11ty/eleventy-fetch");
+    return Fetch(url, {
+        duration: cacheDauer(process.env),
+        type: "json",
+        fetchOptions: { headers, signal: AbortSignal.timeout(15000) },
+    });
+}
+
+// Every product of the shop, page by page. `hole` turns an address and the
+// headers to send with it into the parsed answer; the build takes it from the
+// cache, the nightly comparison asks the shop directly. Which pages are asked,
+// and as which market, is decided here for both: asked any other way, the
+// nightly run could get another currency than the build and see a difference
+// every night.
+async function produkte(hole = ausDemCache) {
     const alle = [];
     for (let seite = 1; seite <= SEITEN; seite++) {
-        const antwort = await Fetch(`${SHOP}/collections/all/products.json?limit=250&page=${seite}&country=${MARKT.land}`, {
-            duration: "1h",
-            type: "json",
-            fetchOptions: {
-                headers: { Cookie: `localization=${MARKT.land}; cart_currency=${MARKT.waehrung}` },
-                signal: AbortSignal.timeout(15000),
-            },
-        });
+        const antwort = await hole(
+            `${SHOP}/collections/all/products.json?limit=250&page=${seite}&country=${MARKT.land}`,
+            { Cookie: `localization=${MARKT.land}; cart_currency=${MARKT.waehrung}` }
+        );
         const gefunden = (antwort && antwort.products) || [];
         if (!gefunden.length) break;
         alle.push(...gefunden);
@@ -179,6 +200,8 @@ module.exports = async function () {
     }
 };
 module.exports.beiAusfall = beiAusfall;
+module.exports.produkte = produkte;
+module.exports.cacheDauer = cacheDauer;
 
 module.exports.preis = preis;
 module.exports.ohneGlasur = ohneGlasur;

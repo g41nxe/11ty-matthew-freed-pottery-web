@@ -8,7 +8,7 @@ Die Stücke einer Glasur wurden von Hand in „Shop sets" gepflegt: ein Feature-
 
 Gleichzeitig hat Matthew Texte für alle sechzehn Glasuren geschrieben. Damit stehen sechzehn Seiten gegen sieben Sets: Elf Seiten hätten keine Stücke, obwohl der Shop für die meisten welche hat — Pemberton Earth allein zehn.
 
-Die Daten liegen bereit. `https://shop.matthewfreed.net/collections/all/products.json` liefert in zwei Anfragen alle 200 Produkte mit Titel, Preis, Bildern, Tags und Verfügbarkeit. `soldOut.js` fragt denselben Shop beim Build schon heute, Stück für Stück, nur nach dem Ausverkauft-Zustand.
+Die Daten liegen bereit. `https://shop.matthewfreed.net/collections/all/products.json` liefert in zwei Anfragen alle 200 Produkte mit Titel, Preis, Bildern, Tags und Verfügbarkeit. `soldOut.js` fragt denselben Shop beim Build schon heute, Stück für Stück, nur nach dem Ausverkauft-Zustand. **Ergänzt am 28.11.2026:** Seit dem täglichen Abgleich (Ticket 0003) liest auch `soldOut.js` das Label aus dieser Produktliste statt mit einer Anfrage je Stück; der Shop drosselte die vielen gleichzeitigen Anfragen, und ein gedrosseltes Stück galt als verfügbar.
 
 Drei Dinge sind beim Nachmessen aufgefallen und haben die Entscheidungen geprägt:
 

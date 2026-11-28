@@ -1,6 +1,16 @@
 # Feature: Täglicher Neubau für das Sold-out-Label
 
-> **Status: für später, nicht Teil der Tina-Migration.** Das Label funktioniert (seit 2026-09-18): Es wird beim Build aus dem Shop gelesen. Dieses Dokument hält fest, was nötig ist, damit es aktuell bleibt, wenn niemand etwas im CMS speichert.
+> **Status: umgesetzt am 2026-11-28, in der Variante „nur bei Änderung bauen“, und erweitert auf die Glasurseiten.** Seit ADR 0006 kommen auch die Stücke der Glasurseiten beim Build aus dem Shop; der tägliche Lauf vergleicht deshalb beides: die gezeigten Stücke je Glasur (Handle, Titel, Preis, Verfügbarkeit) und das Sold-out-Label der sichtbaren Shop-Sets. Zeitplaner ist GitHub Actions. Wie der Abgleich arbeitet, wie er eingerichtet, von Hand gestartet und abgeschaltet wird, steht im README unter „Täglicher Abgleich mit dem Shop“.
+>
+> Abweichungen vom Text unten:
+>
+> - Der Lauf baut nicht täglich, sondern nur bei einer Änderung; der Deploy heißt „Täglicher Abgleich mit dem Shop“.
+> - Die Einzelabfragen in `soldOut.js` gibt es nicht mehr. Build und Vergleich lesen das Label aus der Produktliste des Shops (`/collections/all/products.json`), die der Build für die Glasurseiten ohnehin holt, und mit derselben Funktion (`ausverkauftLautShop` in `src/lib/shopSnapshot.js`). Der Shop drosselt viele gleichzeitige Anfragen; mit zwei Quellen hätte ein gedrosselter Build ein ausverkauftes Stück als verfügbar veröffentlicht und der Vergleich jede Nacht neu gebaut. Der Abschnitt „Bestehende Nahtstelle“ unten beschreibt noch die alte Form.
+> - User Story 10 (erfahren, wenn der Lauf mehrere Tage scheitert) ist einfacher gelöst: Kommt kein Vergleich zustande, endet der Lauf rot, und GitHub meldet das schon beim ersten Mal. Drei Versuche je Anfrage fangen einen einzelnen Aussetzer ab.
+> - Preise in fremder Währung: Shopify rechnet für Anfragen aus den USA um (Netlify und GitHubs Runner stehen dort). Das Skript fragt deshalb mit derselben Funktion wie der Build (Markt Kanada) und löst nichts aus, wenn trotzdem umgerechnete Preise kommen oder die Website keine Preise zeigt.
+> - Noch offen: Einmal von Hand auslösen und den Deploy mit seinem Titel in Netlify prüfen (siehe Test-Entscheidungen); dazu müssen Build-Hook und Secret angelegt sein.
+>
+> Ursprünglicher Status: für später, nicht Teil der Tina-Migration. Das Label funktioniert (seit 2026-09-18): Es wird beim Build aus dem Shop gelesen. Dieses Dokument hält fest, was nötig ist, damit es aktuell bleibt, wenn niemand etwas im CMS speichert.
 
 ## Problemstellung (Problem Statement)
 
